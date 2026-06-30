@@ -1,7 +1,7 @@
-// models/index.js
 const sequelize           = require('../config/db');
+const { DataTypes }       = require('sequelize');
 
-// ── Chargement des 7 modèles ──────────────────────────────────
+// ── Chargement des modèles ──────────────────────────────────────────
 const User                = require('./user.model');
 const Equipe              = require('./equipe.model');
 const Service             = require('./service.model');
@@ -9,10 +9,11 @@ const Planning            = require('./planning.model');
 const DemandeRemplacement = require('./demandeRemplacement.model');
 const Notification        = require('./notification.model');
 const Message             = require('./message.model');
+const RotationConfig      = require('./rotationConfig.model')(sequelize, DataTypes);
 
-// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════
 // TOUTES LES ASSOCIATIONS (une seule fois, ici)
-// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════
 
 // Service → Equipe
 Service.hasMany(Equipe,   { foreignKey: 'service_id', as: 'equipes',           onDelete: 'CASCADE'  });
@@ -51,21 +52,25 @@ Planning.hasMany(DemandeRemplacement,   { foreignKey: 'planning_id', as: 'demand
 DemandeRemplacement.belongsTo(Planning, { foreignKey: 'planning_id', as: 'planning' });
 
 // User → Notification
-User.hasMany(Notification,   { foreignKey: 'utilisateur_id', as: 'notifications',             onDelete: 'CASCADE'  });
+User.hasMany(Notification,   { foreignKey: 'utilisateur_id', as: 'notifications', onDelete: 'CASCADE'  });
 Notification.belongsTo(User, { foreignKey: 'utilisateur_id', as: 'proprietaire' });
 
 // User → Message (expéditeur)
-User.hasMany(Message,   { foreignKey: 'expediteur_id',   as: 'messages_envoyes',              onDelete: 'CASCADE'  });
+User.hasMany(Message,   { foreignKey: 'expediteur_id',   as: 'messages_envoyes', onDelete: 'CASCADE'  });
 Message.belongsTo(User, { foreignKey: 'expediteur_id',   as: 'expediteur' });
 
 // User → Message (destinataire)
-User.hasMany(Message,   { foreignKey: 'destinataire_id', as: 'messages_recus',                onDelete: 'CASCADE'  });
+User.hasMany(Message,   { foreignKey: 'destinataire_id', as: 'messages_recus',   onDelete: 'CASCADE'  });
 Message.belongsTo(User, { foreignKey: 'destinataire_id', as: 'destinataire' });
 
-// ── Exports ───────────────────────────────────────────────────
+// User → RotationConfig (créateur)
+User.hasMany(RotationConfig,   { foreignKey: 'cree_par', as: 'rotation_configs', onDelete: 'SET NULL' });
+RotationConfig.belongsTo(User, { foreignKey: 'cree_par', as: 'createur' });
+
+// ── Exports ─────────────────────────────────────────────────────────
 module.exports = {
   sequelize,
-  Utilisateur: User,   // ✅ alias 'Utilisateur' pour auth.service.js
+  Utilisateur: User,
   User,
   Equipe,
   Service,
@@ -73,4 +78,5 @@ module.exports = {
   DemandeRemplacement,
   Notification,
   Message,
+  RotationConfig,
 };

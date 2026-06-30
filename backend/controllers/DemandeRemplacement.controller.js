@@ -20,7 +20,7 @@ exports.getAll = async (req, res) => {
 exports.create = async (req, res) => {
   try {
     const { contenu, date, planning_id } = req.body;
-    const utilisateur_id = req.utilisateur.id; // ✅ corrigé
+    const utilisateur_id = req.utilisateur.id;
     const [result] = await db.query(
       `INSERT INTO demande_remplacement (contenu, date, statut, utilisateur_id, planning_id)
        VALUES (?, ?, 'en_attente', ?, ?)`,
@@ -36,7 +36,7 @@ exports.creerDemande = exports.create;
 
 exports.mesDemandes = async (req, res) => {
   try {
-    const userId = req.utilisateur.id; // ✅ corrigé
+    const userId = req.utilisateur.id;
     const [rows] = await db.query(`
       SELECT
         d.*,
@@ -103,9 +103,9 @@ exports.changerStatut = async (req, res) => {
   try {
     const { statut, commentaire } = req.body;
     const demandeId = req.params.id;
-    const userId    = req.utilisateur.id; // ✅ corrigé
+    const userId    = req.utilisateur.id;
 
-    if (!['en_attente', 'accepte', 'refuse', 'valide'].includes(statut)) {
+    if (!['en_attente', 'refuse', 'valide'].includes(statut)) {
       return res.status(400).json({ message: 'Statut invalide' });
     }
 
@@ -124,7 +124,7 @@ exports.changerStatut = async (req, res) => {
 exports.traiter = async (req, res) => {
   try {
     const { statut, commentaire } = req.body;
-    const traite_par_id = req.utilisateur.id; // ✅ corrigé — depuis le token, pas le body
+    const traite_par_id = req.utilisateur.id;
     await db.query(
       `UPDATE demande_remplacement
        SET statut = ?, commentaire = ?, traite_par_id = ?

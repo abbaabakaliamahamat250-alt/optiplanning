@@ -12,7 +12,6 @@ import { Plus, X, Clock, CheckCircle, XCircle, AlertCircle, FileText, Sparkles, 
 
 const statutMeta = {
   en_attente: { label: 'En attente', color: 'text-amber-700', bg: 'bg-amber-50', icon: Clock,       dot: '#f59e0b' },
-  accepte:    { label: 'Accepte',    color: 'text-green-700', bg: 'bg-green-50', icon: CheckCircle, dot: '#22c55e' },
   refuse:     { label: 'Refuse',     color: 'text-red-700',   bg: 'bg-red-50',   icon: XCircle,     dot: '#ef4444' },
   valide:     { label: 'Valide',     color: 'text-blue-700',  bg: 'bg-blue-50',  icon: CheckCircle, dot: '#3b82f6' },
 };
@@ -97,7 +96,6 @@ function CarteDemande({ d, showDemandeur = false }) {
   );
 }
 
-// Extrait le tableau peu importe la forme de la réponse API
 function extraireTableau(res) {
   const d = res?.data;
   if (Array.isArray(d)) return d;
@@ -355,10 +353,6 @@ export default function Demande() {
                         <Badge statut={d.statut} />
                       </div>
                       <div className="flex gap-2 pt-4 border-t border-slate-200 flex-wrap">
-                        <button onClick={() => handleTraiter(d.id, 'accepte')}
-                          className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
-                          <CheckCircle className="w-4 h-4" /> Accepter
-                        </button>
                         <button onClick={() => handleTraiter(d.id, 'valide')}
                           className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
                           <CheckCircle className="w-4 h-4" /> Valider

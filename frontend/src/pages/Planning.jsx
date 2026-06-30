@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { useRotationConfig } from '../hooks/useRotationConfig';
 import { useAuth } from '../context/AuthContext';
 import { getServices, getUtilisateurs } from '../api/services';
 import api from '../api/axios';
@@ -14,20 +15,12 @@ const MOIS        = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet',
 const JOURS_COURT = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const REFERENCE   = new Date(2026, 0, 1);
 
-function getRotation(date) {
+function getRotation(date, cycles) {
   const msParJour = 24 * 60 * 60 * 1000;
   const ref   = new Date(REFERENCE); ref.setHours(0,0,0,0);
   const cible = new Date(date);      cible.setHours(0,0,0,0);
   const diff  = Math.round((cible - ref) / msParJour);
   const pos   = ((diff % 6) + 6) % 6;
-  const cycles = [
-    { matin:'A', soir:'B', repos:'C' },
-    { matin:'A', soir:'B', repos:'C' },
-    { matin:'C', soir:'A', repos:'B' },
-    { matin:'C', soir:'A', repos:'B' },
-    { matin:'B', soir:'C', repos:'A' },
-    { matin:'B', soir:'C', repos:'A' },
-  ];
   return cycles[pos];
 }
 
@@ -230,8 +223,9 @@ function ShiftBlock({ equipe, label, icon: Icon, iconClass, large=false, onClick
   );
 }
 
-function CelluleMois({ day, isToday, isWeekend, onClick, isSelected, filtreEquipe }) {
-  const rot = getRotation(day);
+// ← cycles passé en prop
+function CelluleMois({ day, isToday, isWeekend, onClick, isSelected, filtreEquipe, cycles }) {
+  const rot = getRotation(day, cycles);
   const shifts = [
     { key:'matin', icon:Sun,       cls:'text-amber-500',  label:'Mat'  },
     { key:'soir',  icon:Moon,      cls:'text-indigo-500', label:'Soir' },
@@ -308,8 +302,9 @@ function LegendEquipes() {
   );
 }
 
-function VueJour({ date, services, filtreEquipe, onOuvrirModal }) {
-  const rot = getRotation(date);
+// ← cycles passé en prop
+function VueJour({ date, services, filtreEquipe, onOuvrirModal, cycles }) {
+  const rot = getRotation(date, cycles);
   const shiftsActifs = [
     { key:'matin', equipe:rot.matin, label:'Matinée 07h30–16h00',     icon:Sun,       iconClass:'text-amber-500'  },
     { key:'soir',  equipe:rot.soir,  label:'Soir / Nuit 16h00–07h30', icon:Moon,      iconClass:'text-indigo-500' },
@@ -352,8 +347,8 @@ function VueJour({ date, services, filtreEquipe, onOuvrirModal }) {
   );
 }
 
-// ─── Vue SEMAINE : seulement les tableaux par service ─────────────
-function VueSemaine({ weekDays, today, services, filtreEquipe, onOuvrirModal }) {
+// ← cycles passé en prop
+function VueSemaine({ weekDays, today, services, filtreEquipe, onOuvrirModal, cycles }) {
   const todayStr = formatDateLocal(today);
   const shiftsDefs = [
     { key:'matin', icon:Sun,       label:'Matin', cls:'text-amber-500'  },
@@ -362,7 +357,7 @@ function VueSemaine({ weekDays, today, services, filtreEquipe, onOuvrirModal }) 
   ];
   const shiftsVisibles = shiftsDefs.filter(({ key }) => {
     if (!filtreEquipe) return true;
-    return weekDays.some(day => getRotation(day)[key] === filtreEquipe);
+    return weekDays.some(day => getRotation(day, cycles)[key] === filtreEquipe);
   });
 
   return (
@@ -399,7 +394,7 @@ function VueSemaine({ weekDays, today, services, filtreEquipe, onOuvrirModal }) 
                         </div>
                       </td>
                       {weekDays.map((day, i) => {
-                        const eq = getRotation(day)[key];
+                        const eq = getRotation(day, cycles)[key];
                         const s  = EQ[eq];
                         const isRepos   = key==='repos';
                         const isToday   = formatDateLocal(day)===todayStr;
@@ -426,7 +421,8 @@ function VueSemaine({ weekDays, today, services, filtreEquipe, onOuvrirModal }) 
   );
 }
 
-function VueMois({ days, today, services, filtreEquipe, onOuvrirModal }) {
+// ← cycles passé en prop
+function VueMois({ days, today, services, filtreEquipe, onOuvrirModal, cycles }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const todayStr = formatDateLocal(today);
 
@@ -461,7 +457,7 @@ function VueMois({ days, today, services, filtreEquipe, onOuvrirModal }) {
                 const isSelected = selectedDay && formatDateLocal(selectedDay)===key;
                 return (
                   <CelluleMois key={key} day={day} isToday={isToday} isWeekend={isWeekend}
-                    isSelected={isSelected} filtreEquipe={filtreEquipe}
+                    isSelected={isSelected} filtreEquipe={filtreEquipe} cycles={cycles}
                     onClick={()=>setSelectedDay(isSelected?null:day)} />
                 );
               })}
@@ -472,7 +468,7 @@ function VueMois({ days, today, services, filtreEquipe, onOuvrirModal }) {
                   {selectedDay.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
                 </p>
                 {(()=>{
-                  const rot = getRotation(selectedDay);
+                  const rot = getRotation(selectedDay, cycles);
                   return (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                       {[
@@ -500,6 +496,9 @@ export default function Planning() {
   const { utilisateur, isAdmin, isSurveillant, isEmploye } = useAuth();
   const peutVoirTout = isAdmin() || isSurveillant();
   const peutModifier = isSurveillant() || isAdmin();
+
+  // ← Hook appelé ici, dans le composant principal
+  const { cycles } = useRotationConfig();
 
   const today = new Date();
   const [vue,                setVue]                = useState('semaine');
@@ -580,7 +579,7 @@ export default function Planning() {
   }, [modal, utilisateurs]);
 
   const handleRemplacer = async (ancienId, nouveauId, equipe) => {
-    const rot = getRotation(modal.date);
+    const rot = getRotation(modal.date, cycles);
     const type_garde = rot.matin === equipe ? 'matin' : rot.soir === equipe ? 'soir' : 'repos';
     await api.post('/equipes/remplacer', { ancien_id: ancienId, nouveau_id: nouveauId, type_garde });
     await chargerDonnees();
@@ -618,9 +617,9 @@ export default function Planning() {
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
               {[
-                {jours:'Jours 1–2',matin:'A',soir:'B',repos:'C'},
-                {jours:'Jours 3–4',matin:'C',soir:'A',repos:'B'},
-                {jours:'Jours 5–6',matin:'B',soir:'C',repos:'A'},
+                {jours:'Jours 1–2',matin:cycles[0].matin,soir:cycles[0].soir,repos:cycles[0].repos},
+                {jours:'Jours 3–4',matin:cycles[2].matin,soir:cycles[2].soir,repos:cycles[2].repos},
+                {jours:'Jours 5–6',matin:cycles[4].matin,soir:cycles[4].soir,repos:cycles[4].repos},
               ].map(cy=>(
                 <div key={cy.jours} className="bg-slate-50 rounded-lg p-3 border border-slate-200">
                   <p className="text-xs font-bold text-slate-500 mb-2">{cy.jours}</p>
@@ -726,9 +725,9 @@ export default function Planning() {
           </div>
         ) : (
           <>
-            {vue==='jour'    && <VueJour    date={dateRef} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} />}
-            {vue==='semaine' && <VueSemaine weekDays={weekDays} today={today} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} />}
-            {vue==='mois'    && <VueMois    days={days} today={today} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} />}
+            {vue==='jour'    && <VueJour    date={dateRef} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} cycles={cycles} />}
+            {vue==='semaine' && <VueSemaine weekDays={weekDays} today={today} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} cycles={cycles} />}
+            {vue==='mois'    && <VueMois    days={days} today={today} services={servicesFiltres} filtreEquipe={filtreEquipe} onOuvrirModal={handleOuvrirModal} cycles={cycles} />}
           </>
         )}
       </div>

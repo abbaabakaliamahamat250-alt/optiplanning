@@ -12,6 +12,7 @@ import Planning from './pages/Planning';
 import Demande from './pages/Demande';
 import Employes from './pages/Employes';
 import EquipesService from './pages/EquipesService';
+import RotationConfig from './pages/RotationConfig';
 
 function Layout() {
   return (
@@ -56,6 +57,11 @@ export default function App() {
             <Route path="/services" element={
               <ProtectedRoute roles={['admin', 'surveillant_general']}>
                 <Services />
+              </ProtectedRoute>
+            } />
+            <Route path="/rotation-config" element={
+              <ProtectedRoute roles={['surveillant_general', 'admin']}>
+                <RotationConfig />
               </ProtectedRoute>
             } />
           </Route>
